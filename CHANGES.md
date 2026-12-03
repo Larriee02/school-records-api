@@ -1,0 +1,9 @@
+# Backend step 2: student creation and error handling
+
+Copy the three files over the same paths in the backend repo (keep the folders).
+
+1. `validators/studentValidator.js`: creating a student now requires `classId` (UUID) and `email`, so a missing value returns a clean 400 instead of a raw 500.
+2. `services/studentService.js`: deleting a missing student returns 404 (was 500).
+3. `middleware/errorHandler.js`: duplicate email/admission number returns 409, and deleting or changing a record that other records depend on (for example a student with attendance) returns a readable 400 instead of 500.
+
+No new packages. Commit, push, let Railway redeploy.

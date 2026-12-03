@@ -49,7 +49,9 @@ export async function deleteStudent(id) {
   const student = await Student.findByPk(id);
 
   if (!student) {
-    throw new Error("Student not found.");
+    const error = new Error("Student not found.");
+    error.statusCode = 404;
+    throw error;
   }
 
   await student.destroy();

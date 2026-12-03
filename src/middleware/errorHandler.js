@@ -4,11 +4,22 @@ export const errorHandler = (error, req, res, next) => {
   console.error(error.errors || error);
 
   // Default to Internal Server Error
-  const statusCode = error.statusCode || 500;
+  let statusCode = error.statusCode || 500;
+  let message = error.message || "Internal Server Error";
+
+  // Translate common database errors into clean client errors
+  if (error.name === "SequelizeUniqueConstraintError") {
+    statusCode = 409;
+    const field = error.errors?.[0]?.path;
+    message = field ? `A record with this ${field} already exists.` : "Duplicate value.";
+  } else if (error.name === "SequelizeForeignKeyConstraintError") {
+    statusCode = 400;
+    message = "This record is linked to other records (for example attendance or results) and cannot be changed or deleted.";
+  }
 
   const response = {
     success: false,
-    message: error.message || "Internal Server Error"
+    message
      };
 
   if (process.env.NODE_ENV === "development") {

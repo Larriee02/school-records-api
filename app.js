@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import dotenv from "dotenv";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./src/swagger/swagger.js";
@@ -10,6 +11,21 @@ import Routes from "./src/routes/index.js"
 dotenv.config();
 
 const app = express();
+
+// CORS: allow the frontend origins listed in CORS_ORIGINS (comma separated).
+// Example: CORS_ORIGINS=http://localhost:5173,https://your-frontend.vercel.app
+const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 
 app.use(express.json());
 

@@ -23,7 +23,16 @@ export const createStudentValidator = [
   body("admissionNumber")
     .trim()
     .notEmpty()
-    .withMessage("Admission number is required.")
+    .withMessage("Admission number is required."),
+
+  body("classId")
+    .isUUID()
+    .withMessage("A valid class is required."),
+
+  body("email")
+    .trim()
+    .isEmail()
+    .withMessage("A valid email is required.")
 ];
 
 // Validation rules for updating a student - use optional since its not a must to update every field of a student
