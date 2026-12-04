@@ -41,6 +41,73 @@
  *       403:
  *         description: Only administrators can create students
  *
+ * /api/v1/students/me:
+ *   get:
+ *     summary: Get the logged-in student's own record
+ *     description: Returns the student linked to the logged-in account, including the class name. Student role only.
+ *     tags:
+ *       - Students
+ *     responses:
+ *       200:
+ *         description: Student retrieved successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Only students can use this endpoint
+ *       404:
+ *         description: No student record is linked to this account
+ *
+ * /api/v1/students/{id}/link-account:
+ *   put:
+ *     summary: Link a student to a user account
+ *     description: Admin only. Connects the student to an existing user with the student role, matched by email.
+ *     tags:
+ *       - Students
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *     responses:
+ *       200:
+ *         description: Account linked
+ *       400:
+ *         description: Invalid email, or the account does not have the student role
+ *       404:
+ *         description: Student or user account not found
+ *       409:
+ *         description: Account or student already linked
+ *   delete:
+ *     summary: Unlink a student from its user account
+ *     description: Admin only.
+ *     tags:
+ *       - Students
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Account unlinked
+ *       404:
+ *         description: Student not found
+ *
  * /api/v1/students/search:
  *   get:
  *     summary: Search students
@@ -174,13 +241,23 @@ import {
   update,
   remove,
   search,
-  filterByClass
+  filterByClass,
+  getMe,
+  linkAccount,
+  unlinkAccount
 } from "../controllers/studentController.js";
 
 import {
   createStudentValidator,
   updateStudentValidator
 } from "../validators/studentValidator.js";
+
+import {
+  linkAccountValidator,
+  unlinkAccountValidator
+} from "../validators/studentAccountValidator.js";
+
+import { protectStudentAccountField } from "../middleware/protectStudentAccountField.js";
 
 import { validateRequest } from "../middleware/validationMiddleware.js";
 
@@ -195,6 +272,7 @@ route.post(
   "/",
   authenticateUser,
   authorizeRoles("admin"),
+  protectStudentAccountField,
   createStudentValidator,
   validateRequest,
   create
@@ -224,6 +302,34 @@ route.get(
   filterByClass
 );
 
+// Get the logged-in student's own record (must stay above "/:id")
+route.get(
+  "/me",
+  authenticateUser,
+  authorizeRoles("student"),
+  getMe
+);
+
+// Link a student record to a user account (admin only)
+route.put(
+  "/:id/link-account",
+  authenticateUser,
+  authorizeRoles("admin"),
+  linkAccountValidator,
+  validateRequest,
+  linkAccount
+);
+
+// Unlink a student record from its user account (admin only)
+route.delete(
+  "/:id/link-account",
+  authenticateUser,
+  authorizeRoles("admin"),
+  unlinkAccountValidator,
+  validateRequest,
+  unlinkAccount
+);
+
 // Get one student
 route.get(
   "/:id",
@@ -237,6 +343,7 @@ route.put(
   "/:id",
   authenticateUser,
   authorizeRoles("admin", "teacher"),
+  protectStudentAccountField,
   updateStudentValidator,
   validateRequest,
   update

@@ -19,6 +19,18 @@ Teacher.belongsTo(User, {
 });
 
 
+// user - student 1:1
+// One User account (role "student") belongs to one Student record
+User.hasOne(Student, {
+  foreignKey: "userId",
+  onDelete: "SET NULL",
+});
+
+Student.belongsTo(User, {
+  foreignKey: "userId",
+});
+
+
 //class - student 1:N
 // One Class has many Students
 SchoolClass.hasMany(Student, {

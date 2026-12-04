@@ -231,6 +231,10 @@ import {
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { authenticateUser } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
+import {
+  restrictStudentToOwnRecord,
+  restrictStudentToOwnResult
+} from "../middleware/studentOwnership.js";
 
 const router = express.Router();
 
@@ -253,6 +257,7 @@ router
     authorizeRoles("admin", "teacher", "student"),
     idParamValidator,
     validateRequest,
+    restrictStudentToOwnResult,
     getById
   )
   .put(
@@ -274,6 +279,7 @@ router.get(
   authorizeRoles("admin", "teacher", "student"),
   transcriptParamValidator,
   validateRequest,
+  restrictStudentToOwnRecord,
   getTranscript
 );
 
@@ -283,6 +289,7 @@ router.get(
   authorizeRoles("admin", "teacher", "student"),
   reportCardParamValidator,
   validateRequest,
+  restrictStudentToOwnRecord,
   getReportCard
 );
 

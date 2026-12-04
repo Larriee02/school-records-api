@@ -8,6 +8,12 @@ import {
   getStudentsByClass
 } from "../services/studentService.js";
 
+import {
+  getStudentByUserId,
+  linkStudentAccount,
+  unlinkStudentAccount,
+} from "../services/studentAccountService.js";
+
 // Create a new student
 export const create = async (req, res, next) => {
   try {
@@ -108,6 +114,58 @@ export const filterByClass = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: students,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get the student record of the logged-in student
+export const getMe = async (req, res, next) => {
+  try {
+    const student = await getStudentByUserId(req.user.id);
+
+    if (!student) {
+      const error = new Error(
+        "No student record is linked to this account yet. Please contact the school administrator."
+      );
+      error.statusCode = 404;
+      throw error;
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: student,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Link a student record to a user account (admin)
+export const linkAccount = async (req, res, next) => {
+  try {
+    const student = await linkStudentAccount(req.params.id, req.body.email);
+
+    return res.status(200).json({
+      success: true,
+      message: "Account linked successfully.",
+      data: student,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Unlink a student record from its account (admin)
+export const unlinkAccount = async (req, res, next) => {
+  try {
+    const student = await unlinkStudentAccount(req.params.id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Account unlinked successfully.",
+      data: student,
     });
   } catch (error) {
     next(error);

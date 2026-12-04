@@ -1,8 +1,10 @@
 import {
   createAttendance,
   getAllAttendance,
+  bulkMarkAttendance,
   getAttendanceById,
   getAttendanceByStudent,
+  getAttendanceForUser,
   updateAttendance,
   deleteAttendance,
 } from "../services/attendanceService.js";
@@ -22,10 +24,28 @@ export const create = async (req, res, next) => {
   }
 };
 
-// Get all attendance records
+// Mark attendance for many students on one date
+export const createBulk = async (req, res, next) => {
+  try {
+    const summary = await bulkMarkAttendance(req.body);
+
+    return res.status(200).json({
+      success: true,
+      message: "Attendance saved successfully.",
+      data: summary,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get attendance records (optional ?classId= and ?date= filters)
 export const getAll = async (req, res, next) => {
   try {
-    const attendance = await getAllAttendance();
+    const attendance = await getAllAttendance({
+      classId: req.query.classId,
+      date: req.query.date,
+    });
 
     return res.status(200).json({
       success: true,
@@ -93,6 +113,20 @@ export const remove = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Attendance record deleted successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get the logged-in student's own attendance history
+export const getMine = async (req, res, next) => {
+  try {
+    const attendance = await getAttendanceForUser(req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      data: attendance,
     });
   } catch (error) {
     next(error);

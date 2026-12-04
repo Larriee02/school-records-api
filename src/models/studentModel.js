@@ -53,6 +53,18 @@ const Student = sequelize.define(
     isEmail: true,
   },
 },
+
+  // Login account of this student (set by an admin via PUT /students/:id/link-account).
+  // Nullable: students created before this change have no account yet.
+  userId: {
+  type: DataTypes.UUID,
+  allowNull: true,
+  unique: true,
+  references: {
+    model: "users",
+    key: "id",
+  },
+},
   },
   {
     tableName: "students",
