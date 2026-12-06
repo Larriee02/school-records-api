@@ -1,36 +1,6 @@
-//TODO: Validate both registration and login request from client before they reach controller and service
-import { body, validationResult} from "express-validator"
-
-//validation rules for user registration
-export const registerValidator = [
-    body("firstName")
-    .trim()
-    .notEmpty()
-    .withMessage("First name is required"),
-    
-    body("lastName")
-    .trim()
-    .notEmpty()
-    .withMessage("Last name is required"),
-
-    body("email")
-    .trim()
-    .isEmail()
-    .withMessage("Provide a valid email address")
-    .normalizeEmail(),
-    
-    body("password")
-    .trim()
-    .isLength({min: 8})
-    .withMessage("Password must be at least 8 characters long"),
-
-    body("role")
-    .isIn(["admin", "teacher", "student"])
-    .withMessage("Role must be either Admin or Teacher or student"),
-]
+import { body } from "express-validator"
 
 //validation rules for user login
-
 export const loginValidator = [
     body("email")
     .trim()
@@ -43,3 +13,15 @@ export const loginValidator = [
     .withMessage("Provide a valid password")
 ]
 
+//validation rules for changing your own password
+export const changePasswordValidator = [
+    body("currentPassword")
+    .notEmpty()
+    .withMessage("Current password is required"),
+
+    body("newPassword")
+    .isLength({ min: 8 })
+    .withMessage("New password must be at least 8 characters long")
+    .custom((value, { req }) => value !== req.body.currentPassword)
+    .withMessage("New password must be different from the current password"),
+]

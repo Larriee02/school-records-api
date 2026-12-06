@@ -8,7 +8,11 @@ export function generateToken(user){
         {
             //data stored in the token payload
             id: user.id,
-            role: user.role
+            role: user.role,
+            // null for the super admin. The server never trusts this value for
+            // access decisions (authMiddleware re-reads it from the database);
+            // it is only there so the frontend can see which school it is in.
+            schoolId: user.schoolId ?? null
         },
         process.env.JWT_SECRET,
         {

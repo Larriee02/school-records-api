@@ -2,73 +2,7 @@
  * @swagger
  * tags:
  *   - name: Authentication
- *     description: User registration and authentication
- *
- * /api/v1/auth/register:
- *   post:
- *     summary: Register a new user
- *     description: Creates a new user account with the specified role.
- *     tags:
- *       - Authentication
- *     security: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - firstName
- *               - lastName
- *               - email
- *               - password
- *               - role
- *             properties:
- *               firstName:
- *                 type: string
- *                 example: Jane
- *               lastName:
- *                 type: string
- *                 example: Smith
- *               email:
- *                 type: string
- *                 format: email
- *                 example: jane.smith@example.com
- *               password:
- *                 type: string
- *                 format: password
- *                 example: Password123
- *               role:
- *                 type: string
- *                 enum:
- *                   - admin
- *                   - teacher
- *                   - student
- *                 example: teacher
- *     responses:
- *       201:
- *         description: User registered successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: User registered successfully.
- *                 data:
- *                   type: object
- *                   properties:
- *                     user:
- *                       $ref: '#/components/schemas/User'
- *                     token:
- *                       type: string
- *                       example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
- *       400:
- *         description: Registration failed
+ *     description: Login and password management. Accounts are created by the super admin and by school admins; there is no public registration.
  *
  * /api/v1/auth/login:
  *   post:
@@ -114,25 +48,69 @@
  *                   properties:
  *                     user:
  *                       $ref: '#/components/schemas/User'
+ *                     school:
+ *                       type: object
+ *                       nullable: true
+ *                       description: The user's school (null for the super admin)
+ *                       properties:
+ *                         id:
+ *                           type: string
+ *                           format: uuid
+ *                         name:
+ *                           type: string
+ *                         code:
+ *                           type: string
  *                     token:
  *                       type: string
  *                       example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
  *       401:
  *         description: Invalid email or password
+ *       403:
+ *         description: The user's school is suspended or the account is not attached to a school
+ *
+ * /api/v1/auth/password:
+ *   put:
+ *     summary: Change your own password
+ *     tags:
+ *       - Authentication
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - currentPassword
+ *               - newPassword
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *                 format: password
+ *               newPassword:
+ *                 type: string
+ *                 format: password
+ *                 minLength: 8
+ *     responses:
+ *       200:
+ *         description: Password changed
+ *       400:
+ *         description: Wrong current password or invalid new password
+ *       401:
+ *         description: Authentication required
  */
 
 import express from "express"
-import { register, login } from "../controllers/authController.js"
-import { registerValidator, loginValidator} from "../validators/authValidator.js"
+import { login, updatePassword } from "../controllers/authController.js"
+import { loginValidator, changePasswordValidator } from "../validators/authValidator.js"
 import { validateRequest } from "../middleware/validationMiddleware.js"
+import { authenticateUser } from "../middleware/authMiddleware.js"
 
 const route = express.Router()
-
-//register user
-route.post("/register", registerValidator, validateRequest, register)
 
 //login as a user
 route.post("/login", loginValidator, validateRequest, login)
 
-export default route
+//change your own password
+route.put("/password", authenticateUser, changePasswordValidator, validateRequest, updatePassword)
 
+export default route

@@ -136,7 +136,14 @@ export async function updateAttendance(id, updatedData) {
     throw error;
   }
 
-  await attendance.update(updatedData);
+  // Only the status and the date may change. studentId is never accepted here:
+  // moving a record to another student could point it at another school.
+  const { status, date } = updatedData || {};
+  const changes = {};
+  if (status !== undefined) changes.status = status;
+  if (date !== undefined) changes.date = date;
+
+  await attendance.update(changes);
 
   return attendance;
 }

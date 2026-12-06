@@ -8,7 +8,7 @@ export async function createClass(classData) {
   const existingClass = await SchoolClass.findOne({
     where: {
       name,
-      arm
+      arm: arm ?? null
     },
   });
 

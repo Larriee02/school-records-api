@@ -68,6 +68,21 @@ export async function getSubjectById(id) {
 export async function updateSubject(id, updatedData) {
   const subject = await getSubjectById(id);
 
+  // schoolId can never be set by the client (the tenant guard enforces it too)
+  const { schoolId, id: _ignored, ...data } = updatedData || {};
+  updatedData = data;
+
+  // A teacher sent by the client must be one of this school's teachers
+  if (updatedData.teacherId) {
+    const teacher = await Teacher.findByPk(updatedData.teacherId);
+
+    if (!teacher) {
+      const error = new Error("Teacher not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+  }
+
   // Duplicate code validation will be added during final testing
   await subject.update(updatedData);
 

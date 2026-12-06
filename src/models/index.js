@@ -5,6 +5,16 @@ import SchoolClass from "./classModel.js";
 import Subject from "./subjectModel.js";
 import Attendance from "./attendanceModel.js";
 import Result from "./resultModel.js";
+import School from "./schoolModel.js";
+
+
+// school - everything else 1:N
+// Every record below belongs to exactly one school. Deleting a school removes
+// all of its data (the super admin delete flow guards this).
+for (const Model of [User, Teacher, Student, SchoolClass, Subject, Attendance, Result]) {
+  School.hasMany(Model, { foreignKey: "schoolId", onDelete: "CASCADE" });
+  Model.belongsTo(School, { foreignKey: "schoolId" });
+}
 
 
 // user - teacher relationship 1:1
@@ -97,6 +107,7 @@ Result.belongsTo(Subject, {
 
 
 export {
+  School,
   User,
   Teacher,
   Student,

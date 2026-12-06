@@ -102,7 +102,10 @@ export async function getTeacherById(id) {
 export async function updateTeacher(id, updatedData) {
   const teacher = await getTeacherById(id);
 
-  await teacher.update(updatedData);
+  // The login account (userId) and the school can never be changed through this call
+  const { userId, schoolId, id: _id, ...data } = updatedData || {};
+
+  await teacher.update(data);
 
   return teacher;
 }

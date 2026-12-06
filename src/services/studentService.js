@@ -1,20 +1,44 @@
 import { Op } from "sequelize"; //for searching
 import Student from "../models/studentModel.js";
+import SchoolClass from "../models/classModel.js";
 
-// Create a new student
+// NOTE on schools: every query below is automatically limited to the caller's
+// school by the tenant guard (models/tenantGuard.js), and new students get the
+// caller's school. What the guard cannot know is that a classId sent by the
+// client must be one of THIS school's classes, so that is checked here.
+
+function httpError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+async function assertClassExists(classId) {
+  const schoolClass = await SchoolClass.findByPk(classId);
+  if (!schoolClass) {
+    throw httpError("Class not found.", 404);
+  }
+}
+
+// Fields a client may never set directly
+function clean(data) {
+  const { userId, schoolId, id, ...rest } = data || {};
+  return rest;
+}
+
+// Create a student
 export async function createStudent(studentData) {
-  // Ensure admission number is unique
-  const existingStudent = await Student.findOne({where: {admissionNumber: studentData.admissionNumber}});
+  const data = clean(studentData);
+
+  const existingStudent = await Student.findOne({ where: { admissionNumber: data.admissionNumber } });
 
   if (existingStudent) {
-    const error = new Error("Admission number already exists.");
-    error.statusCode = 409;
-    throw error;
+    throw httpError("Admission number already exists.", 409);
   }
 
-  const student = await Student.create(studentData);
+  await assertClassExists(data.classId);
 
-  return student;
+  return await Student.create(data);
 }
 
 // Get all students
@@ -24,7 +48,7 @@ export async function getAllStudents() {
   });
 }
 
-// Get one student by ID
+// Get a student by ID (null when not found; the controller turns that into 404)
 export async function getStudentById(id) {
   return await Student.findByPk(id);
 }
@@ -34,12 +58,16 @@ export async function updateStudent(id, updatedData) {
   const student = await Student.findByPk(id);
 
   if (!student) {
-    const error = new Error("Student not found.");
-    error.statusCode = 404;
-    throw error;
+    throw httpError("Student not found.", 404);
   }
 
-  await student.update(updatedData);
+  const data = clean(updatedData);
+
+  if (data.classId && data.classId !== student.classId) {
+    await assertClassExists(data.classId);
+  }
+
+  await student.update(data);
 
   return student;
 }
@@ -49,9 +77,7 @@ export async function deleteStudent(id) {
   const student = await Student.findByPk(id);
 
   if (!student) {
-    const error = new Error("Student not found.");
-    error.statusCode = 404;
-    throw error;
+    throw httpError("Student not found.", 404);
   }
 
   await student.destroy();
@@ -59,7 +85,7 @@ export async function deleteStudent(id) {
   return;
 }
 
-// Search students by first or last name
+// Search students by first name or last name
 export async function searchStudents(keyword) {
   return await Student.findAll({
     where: {
@@ -80,7 +106,6 @@ export async function searchStudents(keyword) {
   });
 }
 
-// Filter students by class
 // Get students by class
 export async function getStudentsByClass(classId) {
   return await Student.findAll({

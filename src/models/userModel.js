@@ -1,5 +1,6 @@
 import { DataTypes } from "sequelize";
 import sequelize from "../config/database.js";
+import "./tenantGuard.js";
 
 const User = sequelize.define(
   "User",
@@ -8,6 +9,17 @@ const User = sequelize.define(
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
+    },
+
+    // Owning school (tenant). Nullable only until the one-time backfill has run
+    // (scripts/backfillDefaultSchool.js); the stage E migration makes it NOT NULL.
+    schoolId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: "schools",
+        key: "id",
+      },
     },
 
     firstName: {
@@ -35,7 +47,7 @@ const User = sequelize.define(
     },
 
     role: {
-      type: DataTypes.ENUM("admin", "teacher", "student"),
+      type: DataTypes.ENUM("super_admin", "admin", "teacher", "student"),
       allowNull: false,
     },
   },

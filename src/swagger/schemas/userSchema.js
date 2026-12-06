@@ -24,9 +24,17 @@ const userSchema = {
         example: "jane.smith@example.com"
       },
 
+      schoolId: {
+        type: "string",
+        format: "uuid",
+        nullable: true,
+        description: "The school this user belongs to (null for the super admin)"
+      },
+
       role: {
         type: "string",
         enum: [
+          "super_admin",
           "admin",
           "teacher",
           "student"

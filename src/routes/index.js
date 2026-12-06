@@ -6,6 +6,8 @@ import subjectRoutes from "./subjectRoute.js"
 import resultRoutes from "./resultRoute.js"
 import teacherRoutes from "./teacherRoute.js"
 import classRoutes from "./classRoute.js"
+import userRoutes from "./userRoute.js"
+import superRoutes from "./superRoute.js"
 
 const route = express.Router()
 
@@ -16,5 +18,7 @@ route.use("/subjects", subjectRoutes)
 route.use("/results", resultRoutes)
 route.use("/teachers", teacherRoutes)
 route.use("/classes", classRoutes)
+route.use("/users", userRoutes)
+route.use("/super", superRoutes)
 
 export default route
