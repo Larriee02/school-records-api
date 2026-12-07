@@ -1,4 +1,4 @@
-import { body, query } from "express-validator";
+import { body, param, query } from "express-validator";
 
 // A school admin may only create teacher and student accounts
 export const createUserValidator = [
@@ -28,4 +28,13 @@ export const listUsersValidator = [
     .optional()
     .isIn(["admin", "teacher", "student"])
     .withMessage("Role must be admin, teacher or student."),
+];
+
+export const resetUserPasswordValidator = [
+  param("id").isUUID().withMessage("Invalid user ID."),
+
+  body("newPassword")
+    .optional()
+    .isLength({ min: 8 })
+    .withMessage("Password must be at least 8 characters long."),
 ];

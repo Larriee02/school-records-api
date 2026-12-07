@@ -53,3 +53,26 @@ export async function listSchoolUsers(schoolId, role) {
     order: [["createdAt", "DESC"]],
   });
 }
+
+// A school admin resets the password of a teacher or student of THEIR school.
+// (The user lookup is school-scoped, so another school's user is simply "not found".)
+// Admin passwords are reset by the platform super admin only.
+export async function resetSchoolUserPassword(userId, newPassword) {
+  const user = await User.findByPk(userId);
+
+  if (!user) {
+    throw httpError("User not found.", 404);
+  }
+
+  if (user.role !== "teacher" && user.role !== "student") {
+    throw httpError(
+      "Admin passwords can only be reset by the platform administrator. Use Change password for your own account.",
+      403
+    );
+  }
+
+  const plain = newPassword || generatePassword();
+  await user.update({ password: await hashPassword(plain) });
+
+  return newPassword ? {} : { temporaryPassword: plain };
+}

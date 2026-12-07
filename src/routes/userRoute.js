@@ -57,11 +57,30 @@
  *         description: Users retrieved successfully
  *       403:
  *         description: Only school admins can list users
+ *
+ * /api/v1/users/{id}/reset-password:
+ *   post:
+ *     summary: Reset a teacher's or student's password
+ *     description: Admin only, inside your own school. Sets newPassword, or generates one and returns it once as temporaryPassword. Admin passwords can only be reset by the super admin.
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     responses:
+ *       200:
+ *         description: Password reset
+ *       403:
+ *         description: Target is an admin
+ *       404:
+ *         description: User not found in this school
  */
 
 import { Router } from "express";
-import { create, list } from "../controllers/userController.js";
-import { createUserValidator, listUsersValidator } from "../validators/userValidator.js";
+import { create, list, resetPassword } from "../controllers/userController.js";
+import { createUserValidator, listUsersValidator, resetUserPasswordValidator } from "../validators/userValidator.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { authenticateUser } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
@@ -84,6 +103,15 @@ router.get(
   listUsersValidator,
   validateRequest,
   list
+);
+
+router.post(
+  "/:id/reset-password",
+  authenticateUser,
+  authorizeRoles("admin"),
+  resetUserPasswordValidator,
+  validateRequest,
+  resetPassword
 );
 
 export default router;

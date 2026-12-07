@@ -2,6 +2,11 @@ import { fn, col, where } from "sequelize";
 import Student from "../models/studentModel.js";
 import SchoolClass from "../models/classModel.js";
 import User from "../models/userModel.js";
+import sequelize from "../config/database.js";
+import { hashPassword } from "../utils/hashPassword.js";
+import { generatePassword } from "../utils/generatePassword.js";
+import { normalizeLoginEmail } from "../utils/normalizeEmail.js";
+import { runUnscoped } from "../utils/tenantContext.js";
 
 function httpError(message, statusCode) {
   const error = new Error(message);
@@ -56,4 +61,104 @@ export async function unlinkStudentAccount(studentId) {
 
   await student.update({ userId: null });
   return student;
+}
+
+// ---------------------------------------------------------------------------
+// Create a student AND their login in one go (all or nothing).
+// ---------------------------------------------------------------------------
+
+// Login emails are unique across ALL schools, so this lookup must not be school-scoped
+async function assertLoginEmailFree(email, message) {
+  const taken = await runUnscoped(() =>
+    User.findOne({ where: { email }, attributes: ["id"] })
+  );
+  if (taken) throw httpError(message, 409);
+}
+
+function mapUniqueError(error) {
+  if (error.name === "SequelizeUniqueConstraintError") {
+    return httpError("A student or login with these details already exists.", 409);
+  }
+  return error;
+}
+
+function accountResult(student, email, password, plain) {
+  return {
+    student,
+    account: { email, ...(password ? {} : { temporaryPassword: plain }) },
+  };
+}
+
+// data: { firstName, lastName, gender, dateOfBirth, admissionNumber, classId, email (already normalized), password? }
+export async function createStudentWithAccount(data) {
+  const { firstName, lastName, gender, dateOfBirth, admissionNumber, classId, email, password } = data;
+
+  // Same checks as a plain student create (all automatically limited to the caller's school)
+  if (await Student.findOne({ where: { admissionNumber } })) {
+    throw httpError("Admission number already exists.", 409);
+  }
+  if (!(await SchoolClass.findByPk(classId))) {
+    throw httpError("Class not found.", 404);
+  }
+  if (await Student.findOne({ where: { email } })) {
+    throw httpError("A student with this email already exists.", 409);
+  }
+  await assertLoginEmailFree(email, "A login with this email already exists.");
+
+  const plain = password || generatePassword();
+  const hashed = await hashPassword(plain);
+
+  try {
+    const student = await sequelize.transaction(async (transaction) => {
+      const user = await User.create(
+        { firstName, lastName, email, password: hashed, role: "student" },
+        { transaction }
+      );
+      return await Student.create(
+        { firstName, lastName, gender, dateOfBirth, admissionNumber, classId, email, userId: user.id },
+        { transaction }
+      );
+    });
+
+    return accountResult(student, email, password, plain);
+  } catch (error) {
+    throw mapUniqueError(error);
+  }
+}
+
+// Give an EXISTING student (one with no login yet) a login, using the student's email.
+export async function createAccountForStudent(studentId, password) {
+  const student = await Student.findByPk(studentId);
+  if (!student) throw httpError("Student not found.", 404);
+
+  if (student.userId) {
+    throw httpError("This student already has a login.", 409);
+  }
+
+  const email = await normalizeLoginEmail(student.email);
+  if (!email) {
+    throw httpError("The student's email address cannot be used for a login.", 400);
+  }
+
+  await assertLoginEmailFree(
+    email,
+    "A login with this email already exists. Link it with link-account instead."
+  );
+
+  const plain = password || generatePassword();
+  const hashed = await hashPassword(plain);
+
+  try {
+    await sequelize.transaction(async (transaction) => {
+      const user = await User.create(
+        { firstName: student.firstName, lastName: student.lastName, email, password: hashed, role: "student" },
+        { transaction }
+      );
+      await student.update({ userId: user.id }, { transaction });
+    });
+
+    return accountResult(student, email, password, plain);
+  } catch (error) {
+    throw mapUniqueError(error);
+  }
 }

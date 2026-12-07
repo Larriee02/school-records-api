@@ -12,6 +12,8 @@ import {
   getStudentByUserId,
   linkStudentAccount,
   unlinkStudentAccount,
+  createStudentWithAccount,
+  createAccountForStudent,
 } from "../services/studentAccountService.js";
 
 // Create a new student
@@ -166,6 +168,36 @@ export const unlinkAccount = async (req, res, next) => {
       success: true,
       message: "Account unlinked successfully.",
       data: student,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Create a student together with a login (admin)
+export const createWithAccount = async (req, res, next) => {
+  try {
+    const result = await createStudentWithAccount(req.body);
+
+    return res.status(201).json({
+      success: true,
+      message: "Student and login created successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Give an existing student a login (admin)
+export const createAccount = async (req, res, next) => {
+  try {
+    const result = await createAccountForStudent(req.params.id, req.body.password);
+
+    return res.status(201).json({
+      success: true,
+      message: "Login created successfully.",
+      data: result,
     });
   } catch (error) {
     next(error);

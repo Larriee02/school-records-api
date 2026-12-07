@@ -108,6 +108,57 @@
  *       404:
  *         description: Student not found
  *
+ * /api/v1/students/with-account:
+ *   post:
+ *     summary: Create a student together with their login
+ *     description: Admin only. Creates the student record and a student login (using the student's email) in one transaction. If no password is sent, one is generated and returned once as account.temporaryPassword.
+ *     tags:
+ *       - Students
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [firstName, lastName, gender, dateOfBirth, admissionNumber, classId, email]
+ *             properties:
+ *               firstName: { type: string }
+ *               lastName: { type: string }
+ *               gender: { type: string, enum: [Male, Female] }
+ *               dateOfBirth: { type: string, format: date }
+ *               admissionNumber: { type: string }
+ *               classId: { type: string, format: uuid }
+ *               email: { type: string, format: email }
+ *               password: { type: string, minLength: 8 }
+ *     responses:
+ *       201:
+ *         description: Student and login created
+ *       400:
+ *         description: Invalid data
+ *       404:
+ *         description: Class not found in this school
+ *       409:
+ *         description: Admission number, student email or login email already exists
+ *
+ * /api/v1/students/{id}/create-account:
+ *   post:
+ *     summary: Give an existing student a login
+ *     description: Admin only. Uses the student's email as the login email. Optional body password; otherwise one is generated and returned once.
+ *     tags:
+ *       - Students
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     responses:
+ *       201:
+ *         description: Login created and linked
+ *       404:
+ *         description: Student not found in this school
+ *       409:
+ *         description: Student already has a login, or the email is already used by another login
+ *
  * /api/v1/students/search:
  *   get:
  *     summary: Search students
@@ -244,7 +295,9 @@ import {
   filterByClass,
   getMe,
   linkAccount,
-  unlinkAccount
+  unlinkAccount,
+  createWithAccount,
+  createAccount
 } from "../controllers/studentController.js";
 
 import {
@@ -254,7 +307,9 @@ import {
 
 import {
   linkAccountValidator,
-  unlinkAccountValidator
+  unlinkAccountValidator,
+  createStudentWithAccountValidator,
+  createAccountValidator
 } from "../validators/studentAccountValidator.js";
 
 import { protectStudentAccountField } from "../middleware/protectStudentAccountField.js";
@@ -328,6 +383,27 @@ route.delete(
   unlinkAccountValidator,
   validateRequest,
   unlinkAccount
+);
+
+// Create a student together with their login (admin only)
+route.post(
+  "/with-account",
+  authenticateUser,
+  authorizeRoles("admin"),
+  protectStudentAccountField,
+  createStudentWithAccountValidator,
+  validateRequest,
+  createWithAccount
+);
+
+// Give an existing student a login, using the student's email (admin only)
+route.post(
+  "/:id/create-account",
+  authenticateUser,
+  authorizeRoles("admin"),
+  createAccountValidator,
+  validateRequest,
+  createAccount
 );
 
 // Get one student
